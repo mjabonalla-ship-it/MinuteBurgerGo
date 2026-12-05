@@ -1,0 +1,266 @@
+import { createTestApp, type TestApp } from './helpers.js';
+
+const API = '/api/v1';
+
+describe('Admin: menu, store and dashboard (e2e)', () => {
+  let t: TestApp;
+  let admin: Awaited<ReturnType<TestApp['userWithToken']>>;
+  let menu: Awaited<ReturnType<TestApp['seedMenu']>>;
+  beforeAll(async () => {
+    t = await createTestApp();
+    menu = await t.seedMenu();
+    admin = await t.userWithToken('admin');
+  });
+  afterAll(() => t?.close());
+
+  it('adds, edits and soft-deletes a product', async () => {
+    const created = await t
+      .http()
+      .post(`${API}/products`)
+      .set(admin.auth)
+      .send({
+        categoryId: menu.categoryId,
+        name: 'Double Cheese Beef',
+        price: 149,
+        description: 'Two patties',
+      })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      name: 'Double Cheese Beef',
+      price: '149.00',
+      isAvailable: true,
+    });
+
+    const edited = await t
+      .http()
+      .patch(`${API}/products/${created.body.id}`)
+      .set(admin.auth)
+      .send({ price: '155.50', isAvailable: false })
+      .expect(200);
+    expect(edited.body).toMatchObject({ price: '155.50', isAvailable: false });
+
+    await t
+      .http()
+      .delete(`${API}/products/${created.body.id}`)
+      .set(admin.auth)
+      .expect(204);
+    await t.http().get(`${API}/products/${created.body.id}`).expect(404);
+    await t
+      .http()
+      .delete(`${API}/products/${created.body.id}`)
+      .set(admin.auth)
+      .expect(404);
+  });
+
+  it('removes a deleted product from carts, keeps it on past orders', async () => {
+    const product = (
+      await t
+        .http()
+        .post(`${API}/products`)
+        .set(admin.auth)
+        .send({
+          categoryId: menu.categoryId,
+          name: 'Limited Burger',
+          price: '200.00',
+        })
+        .expect(201)
+    ).body;
+    const customer = await t.userWithToken('customer');
+    await t
+      .http()
+      .put(`${API}/cart/items/${product.id}`)
+      .set(customer.auth)
+      .send({ quantity: 1 })
+      .expect(200);
+    const order = (
+      await t
+        .http()
+        .post(`${API}/orders`)
+        .set(customer.auth)
+        .send({})
+        .expect(201)
+    ).body;
+    await t
+      .http()
+      .put(`${API}/cart/items/${product.id}`)
+      .set(customer.auth)
+      .send({ quantity: 1 })
+      .expect(200);
+
+    await t
+      .http()
+      .delete(`${API}/products/${product.id}`)
+      .set(admin.auth)
+      .expect(204);
+    const cart = await t
+      .http()
+      .get(`${API}/cart`)
+      .set(customer.auth)
+      .expect(200);
+    expect(cart.body.items).toHaveLength(0);
+    const past = await t
+      .http()
+      .get(`${API}/orders/${order.id}`)
+      .set(customer.auth)
+      .expect(200);
+    expect(past.body.items[0]).toMatchObject({
+      productName: 'Limited Burger',
+      unitPrice: '200.00',
+    });
+  });
+
+  it('validates product input', async () => {
+    const send = (body: object) =>
+      t.http().post(`${API}/products`).set(admin.auth).send(body);
+    await send({
+      categoryId: menu.categoryId,
+      name: 'Bad',
+      price: '-1',
+    }).expect(400);
+    await send({
+      categoryId: menu.categoryId,
+      name: 'Bad',
+      price: '1.999',
+    }).expect(400);
+    await send({ categoryId: 9999, name: 'No category', price: '10' }).expect(
+      400,
+    );
+    await send({ categoryId: menu.categoryId, name: null, price: '10' }).expect(
+      400,
+    );
+  });
+
+  it('keeps menu management for admins', async () => {
+    const employee = await t.userWithToken('employee');
+    await t
+      .http()
+      .post(`${API}/products`)
+      .set(employee.auth)
+      .send({ categoryId: menu.categoryId, name: 'X', price: '1' })
+      .expect(403);
+    await t
+      .http()
+      .patch(`${API}/products/${menu.burgerId}`)
+      .send({ price: '1' })
+      .expect(401);
+  });
+
+  it('creates categories, 409 on a duplicate name', async () => {
+    await t
+      .http()
+      .post(`${API}/categories`)
+      .set(admin.auth)
+      .send({ name: 'Combos', sortOrder: 4 })
+      .expect(201);
+    await t
+      .http()
+      .post(`${API}/categories`)
+      .set(admin.auth)
+      .send({ name: 'Combos' })
+      .expect(409);
+    const list = await t.http().get(`${API}/categories`).expect(200);
+    expect(list.body.map((c: { name: string }) => c.name)).toContain('Combos');
+  });
+
+  it('reads and updates store settings; the pickup fee reaches the cart', async () => {
+    const store = await t.http().get(`${API}/store`).expect(200);
+    expect(store.body).toMatchObject({
+      storeName: 'Minute Burger',
+      pickupFee: '0.00',
+      prepMinutes: 15,
+    });
+    await t
+      .http()
+      .patch(`${API}/store`)
+      .set(admin.auth)
+      .send({ pickupFee: '15.00', prepMinutes: 20 })
+      .expect(200);
+
+    const customer = await t.userWithToken('customer');
+    const cart = await t
+      .http()
+      .put(`${API}/cart/items/${menu.burgerId}`)
+      .set(customer.auth)
+      .send({ quantity: 1 })
+      .expect(200);
+    expect(cart.body).toMatchObject({
+      subtotal: '99.00',
+      pickupFee: '15.00',
+      total: '114.00',
+    });
+    const order = await t
+      .http()
+      .post(`${API}/orders`)
+      .set(customer.auth)
+      .send({})
+      .expect(201);
+    expect(order.body).toMatchObject({ pickupFee: '15.00', total: '114.00' });
+
+    await t
+      .http()
+      .patch(`${API}/store`)
+      .set(customer.auth)
+      .send({ pickupFee: '0.00' })
+      .expect(403);
+    await t
+      .http()
+      .patch(`${API}/store`)
+      .set(admin.auth)
+      .send({ pickupFee: '0.00' })
+      .expect(200);
+  });
+
+  it('shows the dashboard numbers', async () => {
+    const res = await t
+      .http()
+      .get(`${API}/dashboard`)
+      .set(admin.auth)
+      .expect(200);
+    expect(res.body).toMatchObject({
+      totalOrders: expect.any(Number),
+      totalProducts: expect.any(Number),
+      unavailableItems: expect.any(Number),
+      ordersByStatus: expect.objectContaining({ pending: expect.any(Number) }),
+    });
+    expect(res.body.totalOrders).toBeGreaterThanOrEqual(2);
+    expect(res.body.unavailableItems).toBeGreaterThanOrEqual(1);
+    expect(res.body.latestOrders.length).toBeLessThanOrEqual(5);
+    const employee = await t.userWithToken('employee');
+    await t.http().get(`${API}/dashboard`).set(employee.auth).expect(403);
+  });
+
+  it('lets an admin set any status, as the Order Detail chips do', async () => {
+    const customer = await t.userWithToken('customer');
+    await t
+      .http()
+      .put(`${API}/cart/items/${menu.burgerId}`)
+      .set(customer.auth)
+      .send({ quantity: 1 });
+    const order = (
+      await t
+        .http()
+        .post(`${API}/orders`)
+        .set(customer.auth)
+        .send({})
+        .expect(201)
+    ).body;
+    await t
+      .http()
+      .patch(`${API}/orders/${order.id}/status`)
+      .set(admin.auth)
+      .send({ status: 'ready_for_pickup' })
+      .expect(200);
+    await t
+      .http()
+      .patch(`${API}/orders/${order.id}/status`)
+      .set(admin.auth)
+      .send({ status: 'ready_for_pickup' })
+      .expect(422);
+    await t
+      .http()
+      .patch(`${API}/orders/999999/status`)
+      .set(admin.auth)
+      .send({ status: 'confirmed' })
+      .expect(404);
+  });
+});
