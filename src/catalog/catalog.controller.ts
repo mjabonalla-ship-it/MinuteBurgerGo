@@ -16,7 +16,7 @@ import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 import { RolePolicy } from '../auth/role.policy.js';
-import { httpUrl, idParam, moneyInput } from '../common/schemas.js';
+import { idParam, imageRef, moneyInput } from '../common/schemas.js';
 import {
   CatalogRepository,
   UnknownCategoryError,
@@ -34,7 +34,7 @@ const productFields = {
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(2000).nullable(),
   price: moneyInput,
-  imageUrl: httpUrl.nullable(),
+  imageUrl: imageRef.nullable(),
   isAvailable: z.boolean(),
 };
 const createProductSchema = z.strictObject({

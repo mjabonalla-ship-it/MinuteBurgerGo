@@ -15,48 +15,34 @@ const MENU: {
   name: string;
   description: string;
   price: string;
+  imageUrl: string;
   isAvailable?: boolean;
 }[] = [
   {
-    category: 'Beef',
-    name: 'Classic Beef Burger',
+    category: 'Burgers',
+    name: 'Buy 1 Take 1 Pork Sisig Burger',
+    description: 'The spicy, sizzly, and crispy Buy1Take1 Pork Sisig Burger',
+    price: '146.00',
+    imageUrl: '/images/pork-sisig-burger.png',
+  },
+  {
+    category: 'Sandwiches',
+    name: 'Buy 1 Take 1 Beef Hungarian',
     description:
-      'A juicy flame-grilled beef patty with crisp lettuce and tomato.',
-    price: '99.00',
-  },
-  {
-    category: 'Beef',
-    name: 'Double Cheese Beef',
-    description: 'Two beef patties stacked with melted cheese.',
-    price: '149.00',
-  },
-  {
-    category: 'Chicken',
-    name: 'Crispy Chicken Burger',
-    description: 'Golden fried chicken fillet with creamy mayo.',
-    price: '129.00',
-    isAvailable: false,
-  },
-  {
-    category: 'Cheese',
-    name: 'Cheese Melt Burger',
-    description: 'Beef patty smothered in melted cheddar.',
-    price: '119.00',
-  },
-  {
-    category: 'Combos',
-    name: 'Burger Meal Combo',
-    description: 'Classic burger, fries and a cold drink.',
-    price: '179.00',
+      "The juicy, smoky, and mildly spicy Buy1Take1 Beef Hungarian Sandwich with Mayo and Catsup Sauce and your favorite choice of Leslie's Chips",
+    price: '161.00',
+    imageUrl: '/images/beef-hungarian.png',
   },
   {
     category: 'Drinks',
-    name: 'Iced Cola',
-    description: 'Ice-cold cola, served with ice.',
-    price: '49.00',
+    name: 'Hot Choco Mallows (With Cinnamon)',
+    description:
+      'Sip the season with cinnamon, sweet Mallows and Warm hugs in every cup',
+    price: '35.00',
+    imageUrl: '/images/hot-choco-mallows.png',
   },
 ];
-const CATEGORIES = ['Beef', 'Chicken', 'Cheese', 'Combos', 'Drinks'];
+const CATEGORIES = ['Burgers', 'Sandwiches', 'Drinks'];
 
 async function seed() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
@@ -122,6 +108,7 @@ async function seed() {
           categoryId: categoryIds.get(m.category)!,
           name: m.name,
           description: m.description,
+          imageUrl: m.imageUrl,
           price: m.price,
           isAvailable: m.isAvailable ?? true,
           createdBy: admin.id,

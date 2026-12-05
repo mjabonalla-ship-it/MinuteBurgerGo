@@ -14,6 +14,7 @@ import { databaseEnvSchema, validateEnv, type Env } from './config/env.js';
 import { createDatabase } from './database/database.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { StoreModule } from './store/store.module.js';
+import { UploadsModule } from './uploads/uploads.module.js';
 import { UsersModule } from './users/users.module.js';
 
 type Config = ConfigService<Env, true>;
@@ -57,6 +58,7 @@ type Config = ConfigService<Env, true>;
     CatalogModule,
     CartModule,
     OrdersModule,
+    UploadsModule,
   ],
   controllers: [AppController],
   providers: [

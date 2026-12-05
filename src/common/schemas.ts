@@ -52,4 +52,13 @@ export const httpUrl = z
   .url()
   .refine((u) => /^https?:\/\//.test(u), 'Must be an http(s) URL');
 
+/** An http(s) link, or a file served by this API at /images/<name>. */
+export const imageRef = z.union([
+  httpUrl,
+  z
+    .string()
+    .trim()
+    .regex(/^\/images\/[\w-]+\.(png|jpe?g|webp)$/, 'Must be an image link'),
+]);
+
 export const password = z.string().min(8).max(128);

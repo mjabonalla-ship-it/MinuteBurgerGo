@@ -11,7 +11,7 @@ import {
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
-import { httpUrl, phone } from '../common/schemas.js';
+import { imageRef, phone } from '../common/schemas.js';
 import { UsersRepository, type AuthUser } from '../users/users.repository.js';
 import {
   changePasswordSchema,
@@ -27,7 +27,7 @@ const updateMeSchema = z
     fullName,
     email,
     phone: phone.nullable(),
-    avatarUrl: httpUrl.nullable(),
+    avatarUrl: imageRef.nullable(),
   })
   .partial();
 type UpdateMeBody = z.infer<typeof updateMeSchema>;

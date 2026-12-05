@@ -45,6 +45,9 @@ lerna-debug.log*
 .env.production.local
 .env.local
 
+# Photos uploaded from the app (the menu photos in public/images are committed)
+/public/images/u-*
+
 # temp directory
 .temp
 .tmp

@@ -109,6 +109,40 @@ describe('Admin: menu, store and dashboard (e2e)', () => {
     });
   });
 
+  it('serves menu photos and accepts them as product images', async () => {
+    const photo = await t
+      .http()
+      .get('/images/pork-sisig-burger.png')
+      .expect(200);
+    expect(photo.headers['content-type']).toBe('image/png');
+    await t.http().get('/images/nope.png').expect(404);
+    const created = await t
+      .http()
+      .post(`${API}/products`)
+      .set(admin.auth)
+      .send({
+        categoryId: menu.categoryId,
+        name: 'Photo Burger',
+        price: '10',
+        imageUrl: '/images/pork-sisig-burger.png',
+      })
+      .expect(201);
+    expect(created.body.imageUrl).toBe('/images/pork-sisig-burger.png');
+    for (const imageUrl of [
+      '/images/../.env',
+      '/etc/passwd',
+      'javascript:alert(1)',
+      '/images/a/b.png',
+    ]) {
+      await t
+        .http()
+        .patch(`${API}/products/${created.body.id}`)
+        .set(admin.auth)
+        .send({ imageUrl })
+        .expect(400);
+    }
+  });
+
   it('validates product input', async () => {
     const send = (body: object) =>
       t.http().post(`${API}/products`).set(admin.auth).send(body);

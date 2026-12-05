@@ -87,6 +87,7 @@ stable `code` the app can branch on, and sometimes `details`.
 | `PATCH /store` | admin | | Pickup fee, prep time, address. |
 | `GET /staff`, `POST /staff`, `PATCH /staff/:id` | admin | | Employee accounts; `isActive: false` locks one out at once. |
 | `GET /health` | anyone | | 200 when the database answers, 503 if not. |
+| `GET /images/<file>` | anyone | menu photos | Files in `public/images`. A product's `imageUrl` is an https link or `/images/<file>`. |
 
 ### Order lifecycle
 
