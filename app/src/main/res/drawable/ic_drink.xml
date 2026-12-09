@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drink illustration used when a product has no photo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M35,16L39,6H45" android:strokeColor="#3E1405" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M20,21H44L41,56H23Z" android:fillColor="#FF4A0A" android:strokeColor="#3E1405" android:strokeWidth="2" android:strokeLineJoin="round" />
+    <path android:pathData="M21.6,31H42.4L41.5,42H22.5Z" android:fillColor="#FFFCEB" />
+    <path android:pathData="M17,15H47V21H17Z" android:fillColor="#FFF6DC" android:strokeColor="#3E1405" android:strokeWidth="2" android:strokeLineJoin="round" />
+</vector>
