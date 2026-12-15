@@ -1,6 +1,15 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, isNull, like, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  isNotNull,
+  isNull,
+  like,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import {
   affectedRows,
   isMissingReference,
@@ -23,6 +32,12 @@ export interface ProductInput {
   imageUrl?: string | null;
   isAvailable?: boolean;
 }
+
+const categoryColumns = {
+  id: categories.id,
+  name: categories.name,
+  sortOrder: categories.sortOrder,
+};
 
 const productColumns = {
   id: products.id,
@@ -56,13 +71,16 @@ export class UnknownCategoryError extends Error {}
 export class CatalogRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
+  /** Deleted categories are never listed. */
   listCategories() {
     return this.db
-      .select()
+      .select(categoryColumns)
       .from(categories)
+      .where(isNull(categories.deletedAt))
       .orderBy(asc(categories.sortOrder), asc(categories.name));
   }
 
+  /** Re-creating a deleted category's name brings that category back. */
   async createCategory(name: string, sortOrder: number) {
     try {
       const [{ id }] = await this.db
@@ -71,10 +89,78 @@ export class CatalogRepository {
         .$returningId();
       return { id, name, sortOrder };
     } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const [old] = await this.db
+        .select(categoryColumns)
+        .from(categories)
+        .where(and(eq(categories.name, name), isNotNull(categories.deletedAt)));
+      if (!old) throw new ConflictException('Category already exists');
+      await this.db
+        .update(categories)
+        .set({ name, sortOrder, deletedAt: null })
+        .where(eq(categories.id, old.id));
+      return { id: old.id, name, sortOrder };
+    }
+  }
+
+  /** Null when the category doesn't exist or was deleted. */
+  async updateCategory(
+    id: number,
+    changes: { name?: string; sortOrder?: number },
+  ) {
+    try {
+      const result = await this.db
+        .update(categories)
+        .set(changes)
+        .where(and(eq(categories.id, id), isNull(categories.deletedAt)));
+      if (affectedRows(result) === 0) return null;
+    } catch (error) {
       if (isUniqueViolation(error))
         throw new ConflictException('Category already exists');
       throw error;
     }
+    const [category] = await this.db
+      .select(categoryColumns)
+      .from(categories)
+      .where(eq(categories.id, id));
+    return category;
+  }
+
+  /**
+   * Soft delete, only when no product on the menu uses the category: deleted
+   * products from past orders still point at it, so the row stays.
+   */
+  async deleteCategory(
+    id: number,
+  ): Promise<'deleted' | 'missing' | { products: number }> {
+    return this.db.transaction(async (tx) => {
+      const [category] = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, id), isNull(categories.deletedAt)))
+        .for('update');
+      if (!category) return 'missing';
+      const [{ count }] = await tx
+        .select({ count: sql<number>`count(*)` })
+        .from(products)
+        .where(and(eq(products.categoryId, id), isNull(products.deletedAt)));
+      if (Number(count) > 0) return { products: Number(count) };
+      await tx
+        .update(categories)
+        .set({ deletedAt: sql`CURRENT_TIMESTAMP` })
+        .where(eq(categories.id, id));
+      return 'deleted';
+    });
+  }
+
+  /** Products can only be put in a category that is on the menu. */
+  private async assertCategory(id: number | undefined) {
+    if (id === undefined) return;
+    const [found] = await this.db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(and(eq(categories.id, id), isNull(categories.deletedAt)));
+    if (!found) throw new UnknownCategoryError();
   }
 
   /** Deleted products are never listed; unavailable ones are, so the app can grey them out. */
@@ -110,6 +196,7 @@ export class CatalogRepository {
   }
 
   async createProduct(input: ProductInput, createdBy: number) {
+    await this.assertCategory(input.categoryId);
     try {
       const [{ id }] = await this.db
         .insert(products)
@@ -124,6 +211,7 @@ export class CatalogRepository {
 
   /** Null when the product doesn't exist or was deleted. */
   async updateProduct(id: number, changes: Partial<ProductInput>) {
+    await this.assertCategory(changes.categoryId);
     if (Object.keys(changes).length > 0) {
       try {
         const result = await this.db

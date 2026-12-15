@@ -105,6 +105,8 @@ export const categories = mysqlTable(
     id: smallint({ unsigned: true }).primaryKey().autoincrement(),
     name: varchar({ length: 40 }).notNull(),
     sortOrder: tinyint('sort_order', { unsigned: true }).notNull().default(0),
+    /** Set when an admin deletes the category; past orders' products may still point at it. */
+    deletedAt: datetime('deleted_at', { mode: 'date' }),
   },
   (t) => [uniqueIndex('uq_categories_name').on(t.name)],
 );

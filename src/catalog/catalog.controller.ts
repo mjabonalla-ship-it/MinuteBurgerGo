@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -28,6 +29,14 @@ const categorySchema = z.strictObject({
   sortOrder: z.number().int().min(0).max(255).default(0),
 });
 type CategoryBody = z.infer<typeof categorySchema>;
+const updateCategorySchema = z
+  .strictObject({
+    name: categorySchema.shape.name,
+    sortOrder: z.number().int().min(0).max(255),
+  })
+  .partial()
+  .refine((b) => Object.keys(b).length > 0, 'Nothing to change');
+type UpdateCategoryBody = z.infer<typeof updateCategorySchema>;
 
 const productFields = {
   categoryId: z.number().int().positive(),
@@ -93,6 +102,31 @@ export class CatalogController {
   @Post('categories')
   createCategory(@Body({ schema: categorySchema }) body: CategoryBody) {
     return this.catalog.createCategory(body.name, body.sortOrder);
+  }
+
+  @Can(RolePolicy, 'administer')
+  @Patch('categories/:id')
+  async updateCategory(
+    @Param('id', { schema: idParam }) id: number,
+    @Body({ schema: updateCategorySchema }) body: UpdateCategoryBody,
+  ) {
+    const category = await this.catalog.updateCategory(id, body);
+    if (!category) throw new NotFoundException('Category not found');
+    return category;
+  }
+
+  @Can(RolePolicy, 'administer')
+  @Delete('categories/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteCategory(@Param('id', { schema: idParam }) id: number) {
+    const result = await this.catalog.deleteCategory(id);
+    if (result === 'missing') throw new NotFoundException('Category not found');
+    if (result !== 'deleted') {
+      const n = result.products;
+      throw new ConflictException(
+        `This category still has ${n} product${n === 1 ? '' : 's'}. Move ${n === 1 ? 'it' : 'them'} to another category or delete ${n === 1 ? 'it' : 'them'} first.`,
+      );
+    }
   }
 
   @Can(RolePolicy, 'administer')

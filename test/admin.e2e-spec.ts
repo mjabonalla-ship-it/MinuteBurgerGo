@@ -196,6 +196,112 @@ describe('Admin: menu, store and dashboard (e2e)', () => {
     expect(list.body.map((c: { name: string }) => c.name)).toContain('Combos');
   });
 
+  it('renames and reorders a category, 409 on a taken name, 404 when missing', async () => {
+    const made = await t
+      .http()
+      .post(`${API}/categories`)
+      .set(admin.auth)
+      .send({ name: 'Snacks', sortOrder: 5 })
+      .expect(201);
+    const id = made.body.id;
+    const renamed = await t
+      .http()
+      .patch(`${API}/categories/${id}`)
+      .set(admin.auth)
+      .send({ name: 'Sides', sortOrder: 6 })
+      .expect(200);
+    expect(renamed.body).toEqual({ id, name: 'Sides', sortOrder: 6 });
+    await t
+      .http()
+      .patch(`${API}/categories/${id}`)
+      .set(admin.auth)
+      .send({ name: 'Drinks' })
+      .expect(409);
+    await t
+      .http()
+      .patch(`${API}/categories/${id}`)
+      .set(admin.auth)
+      .send({})
+      .expect(400);
+    await t
+      .http()
+      .patch(`${API}/categories/9999`)
+      .set(admin.auth)
+      .send({ name: 'Nope' })
+      .expect(404);
+  });
+
+  it('deletes a category only when no menu product uses it', async () => {
+    const http = () => t.http();
+    const cat = await http()
+      .post(`${API}/categories`)
+      .set(admin.auth)
+      .send({ name: 'Desserts' })
+      .expect(201);
+    const id = cat.body.id;
+    const product = await http()
+      .post(`${API}/products`)
+      .set(admin.auth)
+      .send({ categoryId: id, name: 'Halo-halo', price: '79' })
+      .expect(201);
+
+    const blocked = await http()
+      .delete(`${API}/categories/${id}`)
+      .set(admin.auth)
+      .expect(409);
+    expect(blocked.body.message).toContain('still has 1 product');
+
+    // Once its only product is deleted (it stays for past orders), the category can go.
+    await http()
+      .delete(`${API}/products/${product.body.id}`)
+      .set(admin.auth)
+      .expect(204);
+    await http().delete(`${API}/categories/${id}`).set(admin.auth).expect(204);
+    await http().delete(`${API}/categories/${id}`).set(admin.auth).expect(404);
+
+    const list = await http().get(`${API}/categories`).expect(200);
+    expect(list.body.map((c: { name: string }) => c.name)).not.toContain(
+      'Desserts',
+    );
+    await http()
+      .post(`${API}/products`)
+      .set(admin.auth)
+      .send({ categoryId: id, name: 'Leche flan', price: '60' })
+      .expect(400);
+    await http()
+      .patch(`${API}/categories/${id}`)
+      .set(admin.auth)
+      .send({ name: 'Back again' })
+      .expect(404);
+
+    // Adding the same name again brings the category back.
+    const again = await http()
+      .post(`${API}/categories`)
+      .set(admin.auth)
+      .send({ name: 'Desserts', sortOrder: 7 })
+      .expect(201);
+    expect(again.body).toEqual({ id, name: 'Desserts', sortOrder: 7 });
+  });
+
+  it('keeps category changes for admins only', async () => {
+    const customer = await t.userWithToken('customer');
+    const employee = await t.userWithToken('employee');
+    for (const who of [customer, employee]) {
+      await t
+        .http()
+        .patch(`${API}/categories/${menu.categoryId}`)
+        .set(who.auth)
+        .send({ name: 'Hacked' })
+        .expect(403);
+      await t
+        .http()
+        .delete(`${API}/categories/${menu.categoryId}`)
+        .set(who.auth)
+        .expect(403);
+    }
+    await t.http().delete(`${API}/categories/${menu.categoryId}`).expect(401);
+  });
+
   it('reads and updates store settings; the pickup fee reaches the cart', async () => {
     const store = await t.http().get(`${API}/store`).expect(200);
     expect(store.body).toMatchObject({
