@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_top_bar" />
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/refresh"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <include android:id="@+id/stat_orders" layout="@layout/view_stat" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <Space android:layout_width="10dp" android:layout_height="1dp" />
+                    <include android:id="@+id/stat_products" layout="@layout/view_stat" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <Space android:layout_width="10dp" android:layout_height="1dp" />
+                    <include android:id="@+id/stat_unavailable" layout="@layout/view_stat" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                </LinearLayout>
+
+                <TextView style="@style/Text.Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/quick_links" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <LinearLayout android:id="@+id/link_products" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/bg_card" android:foreground="?attr/selectableItemBackground" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingTop="12dp" android:paddingEnd="10dp" android:paddingBottom="12dp">
+                        <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_circle_primary" android:importantForAccessibility="no" android:padding="8dp" android:src="@drawable/ic_products" app:tint="@color/on_primary" />
+                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical">
+                            <TextView style="@style/Text.HeadingS" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_products" />
+                            <TextView android:id="@+id/link_products_count" style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <Space android:layout_width="10dp" android:layout_height="1dp" />
+                    <LinearLayout android:id="@+id/link_orders" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/bg_card" android:foreground="?attr/selectableItemBackground" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingTop="12dp" android:paddingEnd="10dp" android:paddingBottom="12dp">
+                        <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_circle_primary" android:importantForAccessibility="no" android:padding="8dp" android:src="@drawable/ic_orders" app:tint="@color/on_primary" />
+                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical">
+                            <TextView style="@style/Text.HeadingS" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_orders" />
+                            <TextView android:id="@+id/link_orders_count" style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="10dp" android:gravity="center_vertical">
+                    <TextView style="@style/Text.Section" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/recent_orders" />
+                    <TextView android:id="@+id/view_all" style="@style/Text.Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="4dp" android:text="@string/view_all" />
+                </LinearLayout>
+                <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+                <TextView android:id="@+id/empty" style="@style/Text.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center" android:text="@string/no_orders" android:visibility="gone" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

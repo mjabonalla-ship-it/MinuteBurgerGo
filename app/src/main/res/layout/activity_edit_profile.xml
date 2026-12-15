@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_top_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <FrameLayout
+                android:id="@+id/photo"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center_horizontal">
+
+                <include android:id="@+id/avatar" layout="@layout/view_avatar" android:layout_width="84dp" android:layout_height="84dp" />
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/bg_badge_accent"
+                    android:importantForAccessibility="no"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_camera"
+                    app:tint="@color/white" />
+            </FrameLayout>
+
+            <TextView android:id="@+id/change_photo" style="@style/Text.Link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="6dp" android:padding="4dp" android:text="@string/change_photo" />
+
+            <TextView style="@style/InputLabel" android:text="@string/full_name" />
+            <EditText android:id="@+id/full_name" style="@style/Input" android:autofillHints="name" android:inputType="textPersonName|textCapWords" />
+
+            <TextView style="@style/InputLabel" android:text="@string/email" />
+            <EditText android:id="@+id/email" style="@style/Input" android:autofillHints="emailAddress" android:inputType="textEmailAddress" />
+
+            <TextView style="@style/InputLabel" android:text="@string/phone_number" />
+            <EditText android:id="@+id/phone" style="@style/Input" android:autofillHints="phone" android:hint="@string/phone_hint" android:inputType="phone" />
+
+            <TextView android:id="@+id/extra_label" style="@style/InputLabel" android:visibility="gone" />
+            <EditText android:id="@+id/extra" style="@style/Input" android:enabled="false" android:importantForAutofill="no" android:inputType="none" android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/change_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_card"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp">
+
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_circle_primary" android:importantForAccessibility="no" android:padding="8dp" android:src="@drawable/ic_lock" app:tint="@color/on_primary" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text.HeadingS" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/change_password" android:textSize="13sp" />
+                    <TextView style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/change_password_body" />
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/text" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/action_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_action_bar"
+        android:padding="16dp">
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/save_changes" />
+    </LinearLayout>
+</LinearLayout>

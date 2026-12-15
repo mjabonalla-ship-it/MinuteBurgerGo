@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burger illustration used when a product has no photo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M8,29C8,17.5 18.5,10 32,10C45.5,10 56,17.5 56,29Z" android:fillColor="#F6BF2E" android:strokeColor="#3E1405" android:strokeWidth="2" android:strokeLineJoin="round" />
+    <path android:pathData="M22,17l3,-1M31,15l3,0M40,17l3,1M26,22l3,-1M36,22l3,0M45,23l2,1M18,23l2,-1" android:strokeColor="#FFFCEB" android:strokeWidth="1.8" android:strokeLineCap="round" />
+    <path android:pathData="M7,31H57L53,36.5L47.5,32.5L42,36.5L36.5,32.5L31,36.5L25.5,32.5L20,36.5L14.5,32.5L11,36.5Z" android:fillColor="#FAD000" android:strokeColor="#3E1405" android:strokeWidth="1.5" android:strokeLineJoin="round" />
+    <path android:pathData="M12,33H52A4,4 0 0 1 56,37V39A4,4 0 0 1 52,43H12A4,4 0 0 1 8,39V37A4,4 0 0 1 12,33Z" android:fillColor="#4A2C17" android:strokeColor="#3E1405" android:strokeWidth="2" />
+    <path android:pathData="M9,45H55V47H9Z" android:fillColor="#FF4A0A" />
+    <path android:pathData="M8,48H56V50A6,6 0 0 1 50,56H14A6,6 0 0 1 8,50Z" android:fillColor="#F6BF2E" android:strokeColor="#3E1405" android:strokeWidth="2" android:strokeLineJoin="round" />
+</vector>
