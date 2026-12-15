@@ -132,7 +132,7 @@ export class OrdersRepository {
         .$returningId();
       await tx
         .update(orders)
-        .set({ orderNumber: `MB-${id}` })
+        .set({ orderNumber: `MF-${id}` })
         .where(eq(orders.id, id));
       await tx.insert(orderItems).values(
         lines.map((l) => ({

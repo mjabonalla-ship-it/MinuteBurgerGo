@@ -222,7 +222,7 @@ describe('Auth and profile (e2e)', () => {
       .set(admin.auth)
       .send({
         fullName: 'Marco Cruz',
-        email: 'marco@minuteburger.ph',
+        email: 'marco@marksfoodhub.ph',
         password: 'marco-pass-1',
         employeeCode: 'EMP-014',
         shiftLabel: 'Morning shift',
@@ -231,7 +231,7 @@ describe('Auth and profile (e2e)', () => {
     const signIn = await t
       .http()
       .post(`${API}/auth/token`)
-      .send({ email: 'marco@minuteburger.ph', password: 'marco-pass-1' })
+      .send({ email: 'marco@marksfoodhub.ph', password: 'marco-pass-1' })
       .expect(200);
     const marco = { Authorization: `Bearer ${signIn.body.tokens.accessToken}` };
     await t.http().get(`${API}/me`).set(marco).expect(200);
@@ -246,7 +246,7 @@ describe('Auth and profile (e2e)', () => {
     await t
       .http()
       .post(`${API}/auth/token`)
-      .send({ email: 'marco@minuteburger.ph', password: 'marco-pass-1' })
+      .send({ email: 'marco@marksfoodhub.ph', password: 'marco-pass-1' })
       .expect(401);
   });
 
@@ -260,7 +260,7 @@ describe('Auth and profile (e2e)', () => {
       .set(admin.auth)
       .send({
         fullName: 'Dup Code',
-        email: 'dup@minuteburger.ph',
+        email: 'dup@marksfoodhub.ph',
         password: 'dup-pass-12',
         employeeCode: 'EMP-014',
       })

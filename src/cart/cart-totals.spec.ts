@@ -12,7 +12,7 @@ const line = (over: Partial<CartLine>): CartLine => ({
 });
 
 describe('cartSummary', () => {
-  it('totals the MB-1042 cart from the design to ₱366.00', () => {
+  it('totals the MF-1042 cart from the design to ₱366.00', () => {
     const summary = cartSummary(
       [
         line({ productId: 1, unitPrice: '99.00', quantity: 2 }),

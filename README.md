@@ -1,11 +1,11 @@
-# Minute Burger Go — API
+# Mark's FoodHub — API
 
-Backend for the Minute Burger Go ordering app: customers order ahead and pay
+Backend for the Mark's FoodHub ordering app: customers order ahead and pay
 cash at pickup, employees run the order queue, admins manage the menu and the
 store. NestJS 12 (ESM), MySQL 8 through Drizzle, bearer tokens from
 `@nestjs/authentication`, role checks with `@nestjs/authorization`.
 
-The schema follows the "Minute Burger Go — Database Design" doc, plus two
+The schema follows the "Mark's FoodHub — Database Design" doc, plus two
 tables for refresh tokens (`refresh_tokens`, `revoked_token_families`).
 
 ## Setup

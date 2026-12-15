@@ -6,9 +6,11 @@ import {
   datetime,
   decimal,
   index,
+  int,
   json,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   smallint,
   text,
   tinyint,
@@ -17,7 +19,7 @@ import {
 } from 'drizzle-orm/mysql-core';
 
 /**
- * Minute Burger Go schema. Mirrors the "Minute Burger Go — Database Design"
+ * Mark's FoodHub schema. Mirrors the "Mark's FoodHub — Database Design"
  * doc (MySQL 8.0.16+, InnoDB, utf8mb4), plus two tables for refresh tokens.
  *
  * Money is DECIMAL(10,2) and comes back from mysql2 as a string ("99.00"):
@@ -27,6 +29,11 @@ import {
 
 export const ROLES = ['customer', 'employee', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
+/**
+ * Roles the database accepts: the app's roles plus delivery riders (Mark's FoodHub).
+ * Columns keep the app's narrower TypeScript type until the rider endpoints exist.
+ */
+export const DB_ROLES = [...ROLES, 'rider'] as const;
 
 export const ORDER_STATUSES = [
   'pending',
@@ -35,6 +42,23 @@ export const ORDER_STATUSES = [
   'ready_for_pickup',
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+/** Statuses the database accepts: the pickup flow above plus delivery and cancellation. */
+export const DB_ORDER_STATUSES = [
+  ...ORDER_STATUSES,
+  'rider_assigned',
+  'picked_up',
+  'on_the_way',
+  'arriving_soon',
+  'delivered',
+  'cancelled',
+] as const;
+export const FULFILLMENT_METHODS = ['in_store', 'delivery'] as const;
+export const PAYMENT_METHODS = [
+  'cash_on_pickup',
+  'cash_on_delivery',
+  'gcash',
+] as const;
+const coord = (name: string) => decimal(name, { precision: 10, scale: 7 });
 
 const id = () =>
   bigint({ mode: 'number', unsigned: true }).primaryKey().autoincrement();
@@ -54,7 +78,10 @@ export const users = mysqlTable(
   'users',
   {
     id: id(),
-    role: mysqlEnum('role', ROLES).notNull().default('customer'),
+    role: mysqlEnum('role', DB_ROLES)
+      .$type<Role>()
+      .notNull()
+      .default('customer'),
     fullName: varchar('full_name', { length: 100 }).notNull(),
     email: varchar({ length: 120 }).notNull(),
     phone: varchar({ length: 20 }),
@@ -94,6 +121,13 @@ export const products = mysqlTable(
     price: money('price').notNull(),
     imageUrl: varchar('image_url', { length: 255 }),
     isAvailable: boolean('is_available').notNull().default(true),
+    prepMinutes: smallint('prep_minutes', { unsigned: true })
+      .notNull()
+      .default(15),
+    ratingAvg: decimal('rating_avg', { precision: 2, scale: 1 })
+      .notNull()
+      .default('0.0'),
+    ratingCount: int('rating_count', { unsigned: true }).notNull().default(0),
     createdBy: ref('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -150,16 +184,22 @@ export const orders = mysqlTable(
     handledBy: ref('handled_by').references(() => users.id, {
       onDelete: 'set null',
     }),
-    status: mysqlEnum('status', ORDER_STATUSES).notNull().default('pending'),
-    pickupMethod: mysqlEnum('pickup_method', ['in_store'])
+    status: mysqlEnum('status', DB_ORDER_STATUSES)
+      .$type<OrderStatus>()
+      .notNull()
+      .default('pending'),
+    pickupMethod: mysqlEnum('pickup_method', FULFILLMENT_METHODS)
       .notNull()
       .default('in_store'),
-    paymentMethod: mysqlEnum('payment_method', ['cash_on_pickup'])
+    paymentMethod: mysqlEnum('payment_method', PAYMENT_METHODS)
       .notNull()
       .default('cash_on_pickup'),
     contactName: varchar('contact_name', { length: 100 }).notNull(),
     contactPhone: varchar('contact_phone', { length: 20 }),
     notes: varchar({ length: 255 }),
+    deliveryAddress: varchar('delivery_address', { length: 255 }),
+    deliveryLat: coord('delivery_lat'),
+    deliveryLng: coord('delivery_lng'),
     subtotal: money('subtotal').notNull(),
     pickupFee: money('pickup_fee').notNull().default('0.00'),
     total: money('total').notNull(),
@@ -205,8 +245,13 @@ export const orderStatusHistory = mysqlTable(
     orderId: ref('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
-    fromStatus: mysqlEnum('from_status', ORDER_STATUSES),
-    toStatus: mysqlEnum('to_status', ORDER_STATUSES).notNull(),
+    fromStatus: mysqlEnum(
+      'from_status',
+      DB_ORDER_STATUSES,
+    ).$type<OrderStatus>(),
+    toStatus: mysqlEnum('to_status', DB_ORDER_STATUSES)
+      .$type<OrderStatus>()
+      .notNull(),
     changedBy: ref('changed_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -226,6 +271,12 @@ export const storeSettings = mysqlTable(
       .notNull()
       .default(15),
     pickupFee: money('pickup_fee').notNull().default('0.00'),
+    storeLat: coord('store_lat'),
+    storeLng: coord('store_lng'),
+    deliveryFee: money('delivery_fee').notNull().default('0.00'),
+    deliveryRadiusKm: decimal('delivery_radius_km', { precision: 4, scale: 1 })
+      .notNull()
+      .default('5.0'),
     updatedAt: updatedAt(),
   },
   (t) => [check('ck_store_settings_single', sql`${t.id} = 1`)],
@@ -264,3 +315,190 @@ export const revokedTokenFamilies = mysqlTable('revoked_token_families', {
     .notNull()
     .default(sql`CURRENT_TIMESTAMP(3)`),
 });
+
+// ---- Delivery (Mark's FoodHub redesign) ----
+
+/** One row per rider account: vehicle and live availability. */
+export const riderProfiles = mysqlTable('rider_profiles', {
+  userId: ref('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  vehicle: varchar({ length: 60 }),
+  plateNumber: varchar('plate_number', { length: 20 }),
+  isOnline: boolean('is_online').notNull().default(false),
+  lastSeenAt: datetime('last_seen_at', { mode: 'date' }),
+  createdAt: createdAt('created_at'),
+  updatedAt: updatedAt(),
+});
+
+export const ASSIGNMENT_STATUSES = [
+  'offered',
+  'accepted',
+  'declined',
+  'cancelled',
+  'completed',
+] as const;
+
+/** A rider offered/assigned to an order, with the pickup and delivery times. */
+export const deliveryAssignments = mysqlTable(
+  'delivery_assignments',
+  {
+    id: id(),
+    orderId: ref('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    riderId: ref('rider_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    assignedBy: ref('assigned_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    status: mysqlEnum('status', ASSIGNMENT_STATUSES)
+      .notNull()
+      .default('offered'),
+    offeredAt: createdAt('offered_at'),
+    respondedAt: datetime('responded_at', { mode: 'date' }),
+    pickedUpAt: datetime('picked_up_at', { mode: 'date' }),
+    deliveredAt: datetime('delivered_at', { mode: 'date' }),
+    cancelledAt: datetime('cancelled_at', { mode: 'date' }),
+  },
+  (t) => [
+    index('ix_assignments_order').on(t.orderId, t.status),
+    index('ix_assignments_rider').on(t.riderId, t.status),
+  ],
+);
+
+/** GPS points a rider sends during an active delivery. */
+export const riderLocations = mysqlTable(
+  'rider_locations',
+  {
+    id: id(),
+    riderId: ref('rider_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    orderId: ref('order_id').references(() => orders.id, {
+      onDelete: 'cascade',
+    }),
+    lat: coord('lat').notNull(),
+    lng: coord('lng').notNull(),
+    headingDeg: smallint('heading_deg', { unsigned: true }),
+    speedKph: decimal('speed_kph', { precision: 5, scale: 1 }),
+    accuracyM: decimal('accuracy_m', { precision: 6, scale: 1 }),
+    recordedAt: datetime('recorded_at', { mode: 'date', fsp: 3 })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => [
+    index('ix_rider_locations_order').on(t.orderId, t.recordedAt),
+    index('ix_rider_locations_rider').on(t.riderId, t.recordedAt),
+    check('ck_rider_locations_lat', sql`${t.lat} BETWEEN -90 AND 90`),
+    check('ck_rider_locations_lng', sql`${t.lng} BETWEEN -180 AND 180`),
+    check('ck_rider_locations_heading', sql`${t.headingDeg} < 360`),
+  ],
+);
+
+export const notifications = mysqlTable(
+  'notifications',
+  {
+    id: id(),
+    userId: ref('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    orderId: ref('order_id').references(() => orders.id, {
+      onDelete: 'set null',
+    }),
+    type: varchar({ length: 40 }).notNull(),
+    title: varchar({ length: 120 }).notNull(),
+    body: varchar({ length: 255 }),
+    readAt: datetime('read_at', { mode: 'date' }),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [index('ix_notifications_user').on(t.userId, t.readAt, t.createdAt)],
+);
+
+export const favorites = mysqlTable(
+  'favorites',
+  {
+    userId: ref('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productId: ref('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.productId] }),
+    index('ix_favorites_product').on(t.productId),
+  ],
+);
+
+export const customerAddresses = mysqlTable(
+  'customer_addresses',
+  {
+    id: id(),
+    userId: ref('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: varchar({ length: 40 }).notNull().default('Home'),
+    address: varchar({ length: 255 }).notNull(),
+    lat: coord('lat'),
+    lng: coord('lng'),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: createdAt('created_at'),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('ix_customer_addresses_user').on(t.userId, t.isDefault)],
+);
+
+export const PAYMENT_STATUSES = [
+  'pending',
+  'paid',
+  'failed',
+  'refunded',
+] as const;
+
+export const payments = mysqlTable(
+  'payments',
+  {
+    id: id(),
+    orderId: ref('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    method: mysqlEnum('method', PAYMENT_METHODS).notNull(),
+    amount: money('amount').notNull(),
+    status: mysqlEnum('status', PAYMENT_STATUSES).notNull().default('pending'),
+    referenceNo: varchar('reference_no', { length: 60 }),
+    paidAt: datetime('paid_at', { mode: 'date' }),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [
+    index('ix_payments_order').on(t.orderId),
+    check('ck_payments_amount', sql`${t.amount} >= 0`),
+  ],
+);
+
+/** One rating per ordered item, feeding products.rating_avg / rating_count. */
+export const productRatings = mysqlTable(
+  'product_ratings',
+  {
+    id: id(),
+    orderItemId: ref('order_item_id')
+      .notNull()
+      .references(() => orderItems.id, { onDelete: 'cascade' }),
+    userId: ref('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productId: ref('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    stars: tinyint({ unsigned: true }).notNull(),
+    comment: varchar({ length: 255 }),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [
+    uniqueIndex('uq_product_ratings_item').on(t.orderItemId),
+    index('ix_product_ratings_product').on(t.productId),
+    check('ck_product_ratings_stars', sql`${t.stars} BETWEEN 1 AND 5`),
+  ],
+);

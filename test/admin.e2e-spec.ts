@@ -199,7 +199,7 @@ describe('Admin: menu, store and dashboard (e2e)', () => {
   it('reads and updates store settings; the pickup fee reaches the cart', async () => {
     const store = await t.http().get(`${API}/store`).expect(200);
     expect(store.body).toMatchObject({
-      storeName: 'Minute Burger',
+      storeName: "Mark's FoodHub",
       pickupFee: '0.00',
       prepMinutes: 15,
     });

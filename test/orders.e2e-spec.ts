@@ -149,7 +149,7 @@ describe('Menu, cart and orders (e2e)', () => {
         .send({ notes: 'No onions' })
         .expect(201);
       expect(res.body).toMatchObject({
-        orderNumber: `MB-${res.body.id}`,
+        orderNumber: `MF-${res.body.id}`,
         status: 'pending',
         customerId: id,
         contactPhone: '+63 912 345 6789',

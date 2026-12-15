@@ -8,8 +8,8 @@ import { storeSettings } from '../database/schema.js';
 
 const DEFAULTS = {
   id: 1,
-  storeName: 'Minute Burger',
-  pickupAddress: 'Minute Burger · Main store',
+  storeName: "Mark's FoodHub",
+  pickupAddress: "Mark's FoodHub · Main store",
   prepMinutes: 15,
   pickupFee: '0.00',
 };
